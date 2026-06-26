@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>星之物语 · 塔罗占卜</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Noto+Serif+SC:wght@300;500&display=swap" rel="stylesheet">
+    <style>
+        /* --- 全局样式与梦幻蓝紫背景 --- */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: 'Noto Serif SC', serif;
+            background: radial-gradient(circle at center, #1a0b2e 0%, #05021a 100%);
+            color: #e0d5ff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+            position: relative;
+        }
+        /* 动态星空背景点缀 */
+        body::before {
+            content: "";
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-image: 
+                radial-gradient(white, rgba(255,255,255,.2) 2px, transparent 40px),
+                radial-gradient(white, rgba(255,255,255,.15) 1px, transparent 30px);
+            background-size: 550px 550px, 350px 350px;
+            background-position: 0 0, 40px 60px;
+            opacity: 0.2;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 800px;
+            padding: 20px;
+            z-index: 1;
+            text-align: center;
+        }
+
+        h1 {
+            font-family: 'Cinzel', 'Noto Serif SC', serif;
+            font-size: 2.5rem;
+            color: #bfa3ff;
+            text-shadow: 0 0 15px rgba(138, 99, 255, 0.6);
+            margin-bottom: 30px;
+            letter-spacing: 2px;
+        }
+
+        /* 通用优美按钮样式 */
+        .magic-btn {
+            background: linear-gradient(135deg, #6d31ed 0%, #b341f3 100%);
+            border: none;
+            color: #fff;
+            padding: 12px 35px;
+            font-size: 1.1rem;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(109, 49, 237, 0.4);
+            transition: all 0.3s ease;
+            font-family: 'Noto Serif SC', serif;
+            font-weight: 500;
+        }
+        .magic-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(179, 65, 243, 0.6);
+            filter: brightness(1.1);
+        }
+
+        /* 页面切换逻辑控制 */
+        .page {
+            display: none;
+            animation: fadeIn 0.6s ease forwards;
+        }
+        .page.active {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* --- 页面 1: 输入问题 --- */
+        .input-box {
+            width: 100%;
+            max-width: 500px;
+            height: 120px;
+            background: rgba(26, 13, 50, 0.6);
+            border: 1px solid rgba(165, 133, 255, 0.4);
+            border-radius: 16px;
+            padding: 15px;
+            color: #fff;
+            font-size: 1.05rem;
+            font-family: 'Noto Serif SC', serif;
+            resize: none;
+            outline: none;
+            box-shadow: inset 0 0 10px rgba(138, 99, 255, 0.2), 0 0 20px rgba(0,0,0,0.5);
+            margin-bottom: 25px;
+            transition: border 0.3s;
+        }
+        .input-box:focus {
+            border-color: #00d2ff;
+        }
+
+        /* --- 页面 2 & 页面 3: 卡牌核心 3D 样式 --- */
+        .card-container {
+            display: flex;
+            justify-content: center;
+            gap: 25px;
+            margin: 40px auto;
+            flex-wrap: wrap;
+            perspective: 1000px; /* 启动3D透视 */
+        }
+        .card {
+            position: relative;
+            width: 160px;
+            height: 270px;
+            transform-style: preserve-3d;
+            transition: transform 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        /* 翻牌激活状态 */
+        .card.flipped {
+            transform: rotateY(180deg);
+        }
+
+        /* 你提供的卡牌样式 */
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 12px;
+            border: 2px solid rgba(165, 133, 255, 0.3);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 15px;
+            text-align: center;
+        }
+        .card-back {
+            background: linear-gradient(135deg, #2e114d 0%, #0b0320 100%);
+            color: #8a63ff;
+            background-image: 
+                radial-gradient(rgba(138, 99, 255, 0.2) 1px, transparent 0),
+                linear-gradient(45deg, transparent 45%, rgba(138, 99, 255, 0.1) 50%, transparent 55%),
+                linear-gradient(-45deg, transparent 45%, rgba(138, 99, 255, 0.1) 50%, transparent 55%);
+            background-size: 20px 20px, 40px 40px, 40px 40px;
+        }
+        .card-back::after {
+            content: '✨';
+            font-size: 2rem;
+            text-shadow: 0 0 10px #8a63ff;
+            animation: pulse 2s infinite alternate;
+        }
+        @keyframes pulse {
+            0% { transform: scale(0.9); opacity: 0.6; }
+            100% { transform: scale(1.1); opacity: 1; }
+        }
+        .card-front {
+            background: linear-gradient(135deg, #150a21 0%, #251b45 100%);
+            transform: rotateY(180deg);
+            color: #fff;
+            justify-content: space-between;
+            overflow: hidden;
+        }
+        .card-front .icon {
+            font-size: 2.2rem;
+            margin-top: 10px;
+            filter: drop-shadow(0 0 8px rgba(0,210,255,0.6));
+        }
+        .card-front .name {
+            font-size: 1.05rem;
+            font-weight: bold;
+            color: #00d2ff;
+            margin-top: 5px;
+        }
+        .card-front .status {
+            font-size: 0.75rem;
+            background: rgba(165, 133, 255, 0.2);
+            padding: 2px 8px;
+            border-radius: 10px;
+            color: #a585ff;
+            margin-bottom: 5px;
+        }
+        
+        /* 预留的阿里云韦特塔罗图片样式 */
+        .card-img {
+            width: 85%;
+            height: 55%;
+            object-fit: cover;
+            border-radius: 6px;
+            margin: 8px 0;
+            border: 1px solid rgba(255,255,255,0.1);
+            background: #11081c; /* 图片未加载时的占位底色 */
+        }
+        /* 逆位牌图片和图标倒置 */
+        .reversed-style {
+            transform: rotate(180deg);
+        }
+
+        /* --- 页面 3: 底部功能区 --- */
+        .ai-zone {
+            margin-top: 35px;
+            background: rgba(20, 10, 40, 0.4);
+            padding: 20px;
+            border-radius: 16px;
+            border: 1px solid rgba(138, 99, 255, 0.2);
+        }
+        .ai-tips {
+            font-size: 0.9rem;
+            color: #a291c9;
+            margin-bottom: 15px;
+        }
+        .btn-group {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-top: 15px;
+        }
+        .secondary-btn {
+            background: rgba(138, 99, 255, 0.15);
+            border: 1px solid #8a63ff;
+            color: #e0d5ff;
+            padding: 10px 20px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            transition: all 0.3s;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+        }
+        .secondary-btn:hover {
+            background: rgba(138, 99, 255, 0.3);
+            box-shadow: 0 0 10px rgba(138, 99, 255, 0.4);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>星 轨 圣 三角</h1>
+
+        <div id="page1" class="page active">
+            <p style="margin-bottom: 20px; color: #a585ff;">请在心中默念你的问题，将其写在下方星空纸上</p>
+            <textarea id="questionInput" class="input-box" placeholder="例如：我未来三个月的感情运势如何？"></textarea>
+            <div>
+                <button class="magic-btn" onclick="startDivination()">启动仪式 · 抽牌</button>
+            </div>
+        </div>
+
+        <div id="page2" class="page">
+            <p style="color: #00d2ff; text-shadow: 0 0 8px rgba(0,210,255,0.4);">星轨重组，正在为你抽取命运的三牌阵...</p>
+            <div class="card-container" id="animationContainer">
+                <div class="card"><div class="card-face card-back"></div></div>
+                <div class="card"><div class="card-face card-back"></div></div>
+                <div class="card"><div class="card-face card-back"></div></div>
+            </div>
+        </div>
+
+        <div id="page3" class="page">
+            <p id="displayQuestion" style="font-style: italic; color: #a291c9; margin-bottom: 10px;"></p>
+            
+            <div class="card-container" id="resultContainer">
+                </div>
+
+            <div class="ai-zone">
+                <p class="ai-tips">✨ 已为你注入星卡能量，点击下方复制文本即可让 AI 深度为你解牌：</p>
+                <button class="magic-btn" onclick="copyPrompt()">📋 复制牌面 Prompt</button>
+                
+                <div class="btn-group">
+                    <a href="https://www.deepseek.com/" target="_blank" class="secondary-btn">前往 DeepSeek 寻求启示 ➔</a>
+                    <a href="https://www.doubao.com/" target="_blank" class="secondary-btn">前往 豆包 寻求启示 ➔</a>
+                </div>
+                <button class="secondary-btn" style="margin-top: 15px; border-color: rgba(255,255,255,0.2)" onclick="resetAll()">重新占卜</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 78张经典大/小阿尔卡纳简易数据库（包含名称与对应Emoji，图片URL位置已留空）
+        const tarotDeck = [
+            { name: "愚人 (The Fool)", icon: "🃏", img: "" },
+            { name: "魔术师 (The Magician)", icon: "🧙‍♂️", img: "" },
+            { name: "女祭司 (The High Priestess)", icon: "🌙", img: "" },
+            { name: "皇后 (The Empress)", icon: "👑", img: "" },
+            { name: "皇帝 (The Emperor)", icon: "⚔️", img: "" },
+            { name: "教皇 (The Hierophant)", icon: "⛪", img: "" },
+            { name: "恋人 (The Lovers)", icon: "💖", img: "" },
+            { name: "战车 (The Chariot)", icon: "🛡️", img: "" },
+            { name: "力量 (Strength)", icon: "🦁", img: "" },
+            { name: "隐士 (The Hermit)", icon: "🏮", img: "" },
+            { name: "命运之轮 (Wheel of Fortune)", icon: "🎡", img: "" },
+            { name: "正义 (Justice)", icon: "⚖️", img: "" },
+            { name: "倒吊人 (The Hanged Man)", icon: "🤸", img: "" },
+            { name: "死神 (Death)", icon: "💀", img: "" },
+            { name: "节制 (Temperance)", icon: "🧪", img: "" },
+            { name: "恶魔 (The Devil)", icon: "😈", img: "" },
+            { name: "高塔 (The Tower)", icon: "⚡", img: "" },
+            { name: "星星 (The Star)", icon: "⭐", img: "" },
+            { name: "月亮 (The Moon)", icon: "🔮", img: "" },
+            { name: "太阳 (The Sun)", icon: "☀️", img: "" },
+            { name: "审判 (Judgement)", icon: "🎺", img: "" },
+            { name: "世界 (The World)", icon: "🌍", img: "" },
+            // 这里为了简化演示仅列出大卡，完整版可在下面继续扩展至78张
+            { name: "圣杯一 (Ace of Cups)", icon: "🏆", img: "" },
+            { name: "宝剑一 (Ace of Swords)", icon: "🗡️", img: "" },
+            { name: "权杖一 (Ace of Wands)", icon: "🪄", img: "" },
+            { name: "星币一 (Ace of Pentacles)", icon: "🪙", img: "" }
+        ];
+
+        let drawnCards = [];
+        let currentQuestion = "";
+
+        // 切换页面函数
+        function showPage(pageId) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+        }
+
+        // 核心逻辑：开始占卜
+        function startDivination() {
+            const input = document.getElementById('questionInput').value.trim();
+            currentQuestion = input ? input : "未输入具体问题（心中默念）";
+            document.getElementById('displayQuestion').innerText = `✨ 占卜问题: "${currentQuestion}"`;
+
+            // 1. 进入页面2动画
+            showPage('page2');
+
+            // 2. 模拟洗牌与抽牌延迟 (2秒后进入页面3并开牌)
+            setTimeout(() => {
+                drawThreeCards();
+                renderResultPage();
+                showPage('page3');
+                
+                // 3. 产生依此翻牌的华丽视觉效果
+                setTimeout(() => {
+                    const cards = document.querySelectorAll('#resultContainer .card');
+                    cards.forEach((card, index) => {
+                        setTimeout(() => {
+                            card.classList.add('flipped');
+                        }, index * 300); // 每隔300ms翻开下一张
+                    });
+                }, 100);
+
+            }, 2000);
+        }
+
+        // 随机抽取三张牌（包含正逆位）
+        function drawThreeCards() {
+            drawnCards = [];
+            let deckCopy = [...tarotDeck];
+            const positions = ["过去 (Past)", "现在 (Present)", "未来 (Future)"];
+
+            for (let i = 0; i < 3; i++) {
+                // 随机抽取牌
+                const randomIndex = Math.floor(Math.random() * deckCopy.length);
+                const card = deckCopy.splice(randomIndex, 1)[0];
+                
+                // 随机决定正逆位 (50% 概率)
+                const isUpright = Math.random() > 0.5;
+                
+                drawnCards.push({
+                    ...card,
+                    positionName: positions[i],
+                    status: isUpright ? "正位 (Upright)" : "逆位 (Reversed)",
+                    isUpright: isUpright
+                });
+            }
+        }
+
+        // 渲染页面3的数据
+        function renderResultPage() {
+            const container = document.getElementById('resultContainer');
+            container.innerHTML = "";
+
+            drawnCards.forEach(card => {
+                // 【提示】：这里的 card.img 如果你之后在阿里云配置了图片，比如 "https://oss.../fool.png" 
+                // 可以在最上面的 tarotDeck 数据中补全。目前无链接时显示底色。
+                const imgUrl = card.img || "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='150'></svg>"; 
+                
+                // 如果是逆位，给图片和Icon加上旋转180度的样式
+                const reverseClass = card.isUpright ? "" : "reversed-style";
+
+                const cardHtml = `
+                    <div class="card">
+                        <div class="card-face card-back"></div>
+                        <div class="card-face card-front">
+                            <span style="font-size:0.8rem; color:#a585ff;">${card.positionName}</span>
+                            <div class="icon ${reverseClass}">${card.icon}</div>
+                            <img src="${imgUrl}" alt="${card.name}" class="card-img ${reverseClass}">
+                            <div class="name">${card.name}</div>
+                            <div class="status">${card.status}</div>
+                        </div>
+                    </div>
+                `;
+                container.innerHTML += cardHtml;
+            });
+        }
+
+        // 复制 Prompt 到剪贴板供 AI 解读
+        function copyPrompt() {
+            let promptText = `你好！我刚才进行了塔罗牌占卜。\n`;
+            promptText += `我的问题是："${currentQuestion}"\n\n`;
+            promptText += `我抽到的【圣三角牌阵】结果如下：\n`;
+            
+            drawnCards.forEach(card => {
+                promptText += `- 【${card.positionName}】：${card.name} (${card.status})\n`;
+            });
+            
+            promptText += `\n请结合牌面和它们所代表的时间线（过去/现在/未来），帮我做一次深度、带有神秘学色彩且充满治愈感的专业塔罗解读。`;
+
+            navigator.clipboard.writeText(promptText).then(() => {
+                alert("🔮 牌面 Prompt 已成功复制到剪贴板！快去喂给 AI 吧！");
+            }).catch(err => {
+                alert("复制失败，请手动选择复制。");
+            });
+        }
+
+        // 重置
+        function resetAll() {
+            document.getElementById('questionInput').value = "";
+            showPage('page1');
+        }
+    </script>
+</body>
+</html>
